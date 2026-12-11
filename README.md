@@ -17,15 +17,18 @@ Built for the [Yamaha (YNCA)](https://github.com/mvdwetering/yamaha_ynca) integr
 
 ## Installation
 
-**HACS (custom repository)**
-1. HACS → ⋮ → *Custom repositories* → `https://github.com/stefanharm/aventage-faceplate-card`, type *Dashboard*.
-2. Download *Aventage Faceplate Card*, reload the browser.
+**Marketplace (Home Assistant 2026.11 and newer)**
+1. Settings → Marketplace → *Add from link* → `https://github.com/stefanharm/aventage-faceplate-card` (type *Dashboard*).
+2. Install *Aventage Faceplate Card*, reload the browser.
+
+**HACS (Home Assistant before 2026.11)**
+HACS → ⋮ → *Custom repositories* → the same link, type *Dashboard* → download → reload the browser.
 
 **Manual**
 Copy `dist/aventage-faceplate-card.js` to `/config/www/` and add it as a dashboard resource (`/local/aventage-faceplate-card.js`, type *JavaScript module*).
 
 **Receiver entities**
-Install and set up *Yamaha (YNCA)* (HACS). Its bass/treble entities are disabled by default: enable *Speaker bass* and *Speaker treble* under Settings → Entities if you want the tone controls.
+Install and set up *Yamaha (YNCA)* (Marketplace or HACS). Its bass/treble entities are disabled by default: enable *Speaker bass* and *Speaker treble* under Settings → Entities if you want the tone controls.
 
 ## Configuration
 
@@ -80,7 +83,7 @@ data:
 
 Eine Lovelace-Karte im Look der Front eines Yamaha-**AVENTAGE**-Receivers: Eingangs- und Lautstärkeknopf, leuchtendes Display, Szenen, Eingänge, Klangprogramme, Bass/Höhen, Wiedergabe und Zone 2. Für die Integration [Yamaha (YNCA)](https://github.com/mvdwetering/yamaha_ynca), getestet mit einem RX-A810.
 
-**Installation:** HACS → ⋮ → *Benutzerdefinierte Repositories* → `https://github.com/stefanharm/aventage-faceplate-card`, Typ *Dashboard* → herunterladen → Browser neu laden. Bei YNCA *Speaker bass* und *Speaker treble* unter Einstellungen → Entitäten aktivieren, sonst bleibt die Klangregelung leer.
+**Installation:** Einstellungen → Marketplace → *Add from link* → `https://github.com/stefanharm/aventage-faceplate-card` (Typ *Dashboard*) → installieren → Browser neu laden. Vor HA 2026.11 genauso über HACS → *Benutzerdefinierte Repositories*. Bei YNCA *Speaker bass* und *Speaker treble* unter Einstellungen → Entitäten aktivieren, sonst bleibt die Klangregelung leer.
 
 **Einrichten:** Nur den `media_player` der Hauptzone angeben, alles andere findet die Karte selbst. Mit `layout: auto` wechselt sie bei schmaler Karte (< 700 px) auf das Handy-Layout. Alle Optionen stehen in der Tabelle oben.
 
