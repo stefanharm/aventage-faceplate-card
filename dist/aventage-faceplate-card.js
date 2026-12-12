@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.1.0";
+const CARD_VERSION = "0.2.0";
 const PHONE_BREAKPOINT = 700; // px card width below which the phone layout is used
 
 const STRINGS = {
@@ -48,6 +48,21 @@ const STRINGS = {
     cfg_show_playback: "Playback",
     cfg_show_zone2: "Zone 2",
     cfg_load_font: "Load display font (Google Fonts)",
+    cfg_show_remote: "Remote (menu & navigation)",
+    cfg_remote_entity: "Remote entity (optional, auto-detected)",
+    remote: "REMOTE",
+    menu: "MENU",
+    top_menu: "TOP MENU",
+    popup_menu: "POP-UP",
+    option: "OPTION",
+    ret: "RETURN",
+    enter: "ENTER",
+    display: "DISPLAY",
+    up: "Up",
+    down: "Down",
+    left: "Left",
+    right: "Right",
+    send_failed: "Sending failed",
     layout_auto: "Automatic",
     layout_tablet: "Tablet",
     layout_phone: "Phone",
@@ -90,6 +105,21 @@ const STRINGS = {
     cfg_show_playback: "Wiedergabe",
     cfg_show_zone2: "Zone 2",
     cfg_load_font: "Display-Schrift laden (Google Fonts)",
+    cfg_show_remote: "Fernbedienung (Men\u00fc & Navigation)",
+    cfg_remote_entity: "Remote-Entit\u00e4t (optional, wird automatisch erkannt)",
+    remote: "FERNBEDIENUNG",
+    menu: "MEN\u00dc",
+    top_menu: "TOP MENU",
+    popup_menu: "POP-UP",
+    option: "OPTION",
+    ret: "ZUR\u00dcCK",
+    enter: "ENTER",
+    display: "DISPLAY",
+    up: "Hoch",
+    down: "Runter",
+    left: "Links",
+    right: "Rechts",
+    send_failed: "Senden fehlgeschlagen",
     layout_auto: "Automatisch",
     layout_tablet: "Tablet",
     layout_phone: "Handy",
@@ -102,6 +132,7 @@ const DEFAULTS = {
   show_sound: true,
   show_playback: true,
   show_zone2: true,
+  show_remote: true,
   load_font: true,
   hide_sources: [],
   source_names: {},
@@ -114,7 +145,15 @@ const ICONS = {
   next: '<path d="M5 5l10 7-10 7z"/><path d="M19 5v14"/>',
   play: '<path d="M7 5l12 7-12 7z"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  up: '<path d="M6 15l6-6 6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  left: '<path d="M15 6l-6 6 6 6"/>',
+  right: '<path d="M9 6l6 6-6 6"/>',
+  back: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
 };
+
+// Remote commands (yamaha_ynca remote.send_command) that repeat while held
+const REMOTE_REPEAT = new Set(["up", "down", "left", "right"]);
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -195,6 +234,21 @@ select{background:#1d2024;color:#d9dde3;border:1px solid #3a3f46;border-radius:8
 .z2v{display:flex;gap:6px;align-items:center}
 .z2v button{width:32px;height:32px;padding:0}
 .warn{padding:16px;color:#ffb4b4}
+.lower.r4{grid-template-columns:1.3fr 1fr 1fr 1fr}
+.rrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rrow button{height:36px;border-radius:18px;font-size:11px;letter-spacing:1px;padding:0 4px;white-space:nowrap;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:4px}
+.rrow .menu{background:#14303f;border-color:#2c6a8a;color:#9fdcff}
+.dpad{position:relative;width:184px;height:184px;margin:4px auto;border-radius:50%;background:#202327;border:1px solid #3a3f46;
+  box-shadow:inset 0 2px 8px #000,0 6px 16px #0008;flex:none}
+.dpad button{position:absolute;padding:0;border:none;background:transparent;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#cfd6de}
+.dpad button:hover,.dpad button.held{background:#2c3137}
+.dpad .up,.dpad .down{left:62px;width:60px;height:56px}
+.dpad .left,.dpad .right{top:62px;width:56px;height:60px}
+.dpad .up{top:3px}.dpad .down{bottom:3px}.dpad .left{left:3px}.dpad .right{right:3px}
+.dpad .enter{left:52px;top:52px;width:80px;height:80px;background:#2a2e33;border:1px solid #444a52;font-size:12px;letter-spacing:2px;color:#f2f4f7}
+.dpad .enter:hover,.dpad .enter.held{background:#14303f;border-color:#2c6a8a;color:#9fdcff}
+.rerr{font-size:11px;color:#ffb4b4;text-align:center}
 /* phone */
 .phone .wrap{padding:20px 16px;gap:14px}
 .phone .vfd{min-height:124px;padding:14px 16px}
@@ -207,7 +261,7 @@ select{background:#1d2024;color:#d9dde3;border:1px solid #3a3f46;border-radius:8
 .pmute{height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;letter-spacing:2px}
 .pmute.on{background:#3a1d1d;border-color:#7a3434;color:#ffb4b4}
 .phone .chip{height:40px;font-size:11px;padding:0 4px}
-@media (max-width:1100px){.lower{grid-template-columns:1fr 1fr}.lower .stack{grid-column:span 2;flex-direction:row}.lower .stack>*{flex:1}}
+@media (max-width:1100px){.lower,.lower.r4{grid-template-columns:1fr 1fr}.lower .stack{grid-column:span 2;flex-direction:row}.lower .stack>*{flex:1}}
 `;
 
 class AventageFaceplateCard extends HTMLElement {
@@ -218,6 +272,11 @@ class AventageFaceplateCard extends HTMLElement {
     this._sig = "";
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
+    this.shadowRoot.addEventListener("pointerdown", (ev) => this._onRemoteDown(ev));
+    this.shadowRoot.addEventListener("contextmenu", (ev) => {
+      if (ev.target.closest?.("[data-r]")) ev.preventDefault();
+    });
+    this._stopRepeat = this._stopRepeat.bind(this);
   }
 
   /* ---------- HA card API ---------- */
@@ -242,6 +301,7 @@ class AventageFaceplateCard extends HTMLElement {
         },
         { name: "zone2_entity", selector: { entity: { domain: "media_player" } } },
         { name: "hide_sources", selector: { text: { multiple: true } } },
+        { name: "remote_entity", selector: { entity: { domain: "remote" } } },
         {
           type: "expandable",
           name: "",
@@ -251,6 +311,7 @@ class AventageFaceplateCard extends HTMLElement {
             { name: "show_sound", selector: { boolean: {} } },
             { name: "show_playback", selector: { boolean: {} } },
             { name: "show_zone2", selector: { boolean: {} } },
+            { name: "show_remote", selector: { boolean: {} } },
             { name: "load_font", selector: { boolean: {} } },
           ],
         },
@@ -293,7 +354,8 @@ class AventageFaceplateCard extends HTMLElement {
   }
 
   getCardSize() {
-    return this._isPhone() ? 10 : 13;
+    const r = this._config?.show_remote && this._hass && this._discover().remote;
+    return this._isPhone() ? (r ? 15 : 10) : 13;
   }
 
   getGridOptions() {
@@ -313,6 +375,7 @@ class AventageFaceplateCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopRepeat();
     if (this._ro) {
       this._ro.disconnect();
       this._ro = null;
@@ -383,6 +446,7 @@ class AventageFaceplateCard extends HTMLElement {
       pure: c.pure_direct_entity || pick("switch", "_pure_direct"),
       enhancer: pick("switch", "_compressed_music_enhancer"),
       dsp3d: pick("switch", "_cinema_dsp_3d_mode"),
+      remote: c.remote_entity || same.find((e) => e.entity_id.startsWith("remote."))?.entity_id,
       zone2,
       zone2VolDb,
     };
@@ -392,13 +456,13 @@ class AventageFaceplateCard extends HTMLElement {
   _signature() {
     if (!this._hass || !this._config) return "";
     const d = this._discover();
-    const ids = [this._config.entity, d.volDb, d.bass, d.treble, d.pure, d.enhancer, d.dsp3d, d.zone2, d.zone2VolDb, ...d.scenes];
+    const ids = [this._config.entity, d.volDb, d.bass, d.treble, d.pure, d.enhancer, d.dsp3d, d.zone2, d.zone2VolDb, d.remote, ...d.scenes];
     return ids
       .map((id) => {
         const s = this._st(id);
         return s ? id + s.state + JSON.stringify(s.attributes) : id;
       })
-      .join("|") + "|" + this._hass.language;
+      .join("|") + "|" + this._hass.language + "|" + (this._remoteErr || "");
   }
 
   _call(domain, service, data) {
@@ -408,6 +472,12 @@ class AventageFaceplateCard extends HTMLElement {
   /* ---------- actions ---------- */
 
   _onClick(ev) {
+    const r = ev.target.closest("[data-r]");
+    if (r) {
+      // pointer presses are sent on pointerdown; a click without a pointer (keyboard) is sent here
+      if (ev.detail === 0 && !r.disabled && this._hass) this._sendRemote(r.dataset.r);
+      return;
+    }
     const b = ev.target.closest("[data-a]");
     if (!b || b.disabled || !this._hass) return;
     const a = b.dataset.a;
@@ -492,6 +562,52 @@ class AventageFaceplateCard extends HTMLElement {
         this._call("media_player", "volume_down", { entity_id: d.zone2 });
         break;
     }
+  }
+
+  /** Remote buttons send on pointerdown (like a real remote); the arrows repeat while held. */
+  _onRemoteDown(ev) {
+    const b = ev.target.closest?.("[data-r]");
+    if (!b || b.disabled || !this._hass || (ev.button != null && ev.button !== 0)) return;
+    ev.preventDefault();
+    const cmd = b.dataset.r;
+    this._stopRepeat();
+    this._held = b;
+    b.classList.add("held");
+    this._sendRemote(cmd);
+    if (navigator.vibrate) navigator.vibrate(15);
+    if (REMOTE_REPEAT.has(cmd)) {
+      this._repStart = setTimeout(() => {
+        this._repTimer = setInterval(() => this._sendRemote(cmd), 220);
+      }, 450);
+    }
+    window.addEventListener("pointerup", this._stopRepeat);
+    window.addEventListener("pointercancel", this._stopRepeat);
+    b.addEventListener("pointerleave", this._stopRepeat, { once: true });
+  }
+
+  _stopRepeat() {
+    clearTimeout(this._repStart);
+    clearInterval(this._repTimer);
+    this._repStart = this._repTimer = null;
+    if (this._held) this._held.classList.remove("held");
+    this._held = null;
+    window.removeEventListener("pointerup", this._stopRepeat);
+    window.removeEventListener("pointercancel", this._stopRepeat);
+  }
+
+  _sendRemote(cmd) {
+    const id = this._discover().remote;
+    if (!id) return;
+    Promise.resolve(this._hass.callService("remote", "send_command", { entity_id: id, command: cmd }))
+      .then(() => this._setRemoteErr(""))
+      .catch((e) => this._setRemoteErr(`${this._t("send_failed")}: ${e?.message || e}`));
+  }
+
+  _setRemoteErr(text) {
+    if ((this._remoteErr || "") === text) return;
+    this._remoteErr = text;
+    this._sig = this._signature();
+    this._render();
   }
 
   _onChange(ev) {
@@ -596,6 +712,35 @@ class AventageFaceplateCard extends HTMLElement {
       .join("");
   }
 
+  _remoteBox(m) {
+    const id = m.d.remote;
+    if (!this._config.show_remote || !id) return "";
+    const rs = this._st(id);
+    const dis = m.on && rs && rs.state !== "unavailable" ? "" : "disabled";
+    const btn = (cmd, label, inner, cls = "") =>
+      `<button class="${cls}" data-r="${cmd}" aria-label="${esc(label)}" title="${esc(label)}" ${dis}>${inner}</button>`;
+    return `<div class="panel box"><span class="label">${this._t("remote")}</span>
+      <div class="rrow">
+        ${btn("top_menu", this._t("top_menu"), this._t("top_menu"))}
+        ${btn("on_screen", this._t("menu"), this._t("menu"), "menu")}
+        ${btn("popup_menu", this._t("popup_menu"), this._t("popup_menu"))}
+      </div>
+      <div class="dpad">
+        ${btn("up", this._t("up"), svg("up", 26), "up")}
+        ${btn("left", this._t("left"), svg("left", 26), "left")}
+        ${btn("enter", this._t("enter"), this._t("enter"), "enter")}
+        ${btn("right", this._t("right"), svg("right", 26), "right")}
+        ${btn("down", this._t("down"), svg("down", 26), "down")}
+      </div>
+      <div class="rrow">
+        ${btn("option", this._t("option"), this._t("option"))}
+        ${btn("display", this._t("display"), this._t("display"))}
+        ${btn("return", this._t("ret"), svg("back", 14) + this._t("ret"))}
+      </div>
+      ${this._remoteErr ? `<div class="rerr">${esc(this._remoteErr)}</div>` : ""}
+    </div>`;
+  }
+
   _sceneLabel(id, devName) {
     const fn = this._st(id)?.attributes?.friendly_name || id;
     return devName && fn.startsWith(devName) ? fn.slice(devName.length).trim() : fn;
@@ -649,6 +794,7 @@ class AventageFaceplateCard extends HTMLElement {
           <button data-a="z2volup" aria-label="${this._t("zone2")} ${this._t("vol_up")}" ${z2on ? "" : "disabled"}>+</button></span></div>
       </div>`
         : "";
+    const remoteBox = this._remoteBox(m);
     return `<div class="wrap">
       <div class="head">
         <div class="brand"><b>YAMAHA</b><span>AVENTAGE \u00b7 ${esc(m.name)}</span></div>
@@ -678,11 +824,12 @@ class AventageFaceplateCard extends HTMLElement {
           <span class="label">${this._t("volume")}</span>
         </div>
       </div>
-      <div class="lower">
+      <div class="lower${remoteBox ? " r4" : ""}">
         <div class="panel box"><span class="label">${this._t("inputs")}</span>
           <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">${this._chips(m.sources, m.at.source, "source", (x) => x, (x) => this._srcName(x))}</div>
         </div>
         ${soundBox}
+        ${remoteBox}
         ${playBox || z2Box ? `<div class="stack">${playBox}${z2Box}</div>` : ""}
       </div>
     </div>`;
@@ -713,6 +860,7 @@ class AventageFaceplateCard extends HTMLElement {
         <span class="label">${this._t("inputs")}</span>
         <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${this._chips(m.sources, m.at.source, "source", (x) => x, (x) => this._srcName(x))}</div>
       </div>
+      ${this._remoteBox(m)}
     </div>`;
   }
 }
