@@ -6,7 +6,7 @@
  * MIT License
  */
 
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.2.1";
 const PHONE_BREAKPOINT = 700; // px card width below which the phone layout is used
 
 const STRINGS = {
@@ -307,12 +307,12 @@ class AventageFaceplateCard extends HTMLElement {
           name: "",
           title: "Sections / Bereiche",
           schema: [
-            { name: "show_scenes", selector: { boolean: {} } },
-            { name: "show_sound", selector: { boolean: {} } },
-            { name: "show_playback", selector: { boolean: {} } },
-            { name: "show_zone2", selector: { boolean: {} } },
-            { name: "show_remote", selector: { boolean: {} } },
-            { name: "load_font", selector: { boolean: {} } },
+            { name: "show_scenes", default: true, selector: { boolean: {} } },
+            { name: "show_sound", default: true, selector: { boolean: {} } },
+            { name: "show_playback", default: true, selector: { boolean: {} } },
+            { name: "show_zone2", default: true, selector: { boolean: {} } },
+            { name: "show_remote", default: true, selector: { boolean: {} } },
+            { name: "load_font", default: true, selector: { boolean: {} } },
           ],
         },
       ],
